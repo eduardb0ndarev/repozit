@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Цифровой Монастырь</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Times New Roman', serif; background: #f5f5f5; padding: 20px; }
+        
+        .chapter-menu { 
+            background: #2c3e50; 
+            padding: 15px; 
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .chapter-select { 
+            width: 100%; 
+            padding: 10px; 
+            background: #34495e; 
+            color: white; 
+            border: none;
+            border-radius: 3px;
+        }
+        
+        .audio-section { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            margin-bottom: 20px;
+        }
+        .player { 
+            background: #ecf0f1; 
+            padding: 15px; 
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .player h3 { margin-bottom: 10px; color: #2c3e50; }
+        .player audio { width: 100%; }
+        
+        .content-window { 
+            background: white; 
+            border-radius: 5px; 
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .tabs { 
+            display: flex; 
+            background: #34495e; 
+            border-radius: 5px 5px 0 0;
+        }
+        .tab { 
+            padding: 12px 20px; 
+            color: white; 
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        .tab.active { 
+            background: #3498db; 
+            border-bottom: 3px solid #e74c3c;
+        }
+        .tab-content { padding: 20px; min-height: 300px; white-space: pre-line; line-height: 1.6; font-family: 'Times New Roman', serif}
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        
+        .donation { 
+            background: #27ae60; 
+            color: white; 
+            padding: 15px; 
+            text-align: center;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .donate-btn { 
+            background: #e74c3c; 
+            color: white; 
+            border: none; 
+            padding: 10px 20px;
+            border-radius: 3px; 
+            cursor: pointer; 
+            margin-top: 10px;
+        }
+        
+        .chat-section { text-align: center; }
+        .chat-btn { 
+            background: #e67e22; 
+            color: white; 
+            border: none; 
+            padding: 15px 30px;
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px;
+        }
+        
+        .modal { 
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); 
+            z-index: 1000;
+        }
+        .modal-content { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 5px;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%; max-width: 500px;
+        }
+        .mode-option { 
+            display: block; 
+            padding: 12px; 
+            margin: 8px 0; 
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #333;
+        }
+        .mode-option:hover { background: #e9ecef; }
+        .close-modal { 
+            float: right; 
+            cursor: pointer; 
+            font-size: 20px;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="chapter-menu">
+        <select class="chapter-select" id="chapterSelect">
+            <option value="">Выберите главу</option>
+            {% for id, chapter in chapters.items() %}
+            <option value="{{ id }}">{{ chapter.title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="audio-section">
+        <div class="player">
+            <h3>🎙 Озвучка главы</h3>
+            <audio id="voicePlayer" controls>
+                <source src="" type="audio/mpeg">
+                Ваш браузер не поддерживает аудио
+            </audio>
+        </div>
+        <div class="player">
+            <h3>🌲 Фоновые звуки</h3>
+            <audio id="backgroundPlayer" controls loop>
+                <source src="/static/audio/background.mp3" type="audio/mpeg">
+                Ваш браузер не поддерживает аудио
+            </audio>
+        </div>
+    </div>
+
+    <div class="content-window">
+        <div class="tabs">
+            <div class="tab active" data-tab="text">📖 Текст главы</div>
+            <div class="tab" data-tab="gallery">🖼 Пейзаж</div>
+        </div>
+        <div class="tab-content">
+            <div class="tab-pane active" id="textTab">
+                <p>Выберите главу для отображения текста</p>
+            </div>
+            <div class="tab-pane" id="galleryTab">
+                <img src="/static/images/landscape.jpg" alt="Пейзаж" style="max-width: 100%;">
+            </div>
+        </div>
+    </div>
+
+    <div class="donation">
+        <h3>☕ Угостить автора кофе</h3>
+        <button class="donate-btn" onclick="window.open('https://www.donationalerts.com/r/your_nickname', '_blank')">
+            Перейти к донату
+        </button>
+    </div>
+
+    <div class="chat-section">
+        <button class="chat-btn" onclick="openChatModal()">🔥 У костра</button>
+    </div>
+
+    <div class="modal" id="chatModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeChatModal()">✕</span>
+            <h3>Выберите режим общения:</h3>
+            <a href="/chat/child" class="mode-option">👶 Детский</a>
+            <a href="/chat/tech" class="mode-option">🔧 Технарский</a>
+            <a href="/chat/zoomer" class="mode-option">📱 Зумерский</a>
+            <a href="/chat/philosophy" class="mode-option">🧠 Философский</a>
+            <a href="/chat/thug" class="mode-option">💪 Блатной</a>
+        </div>
+    </div>
+
+    <script>
+        // Переключение вкладок
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                
+                this.classList.add('active');
+                const tabName = this.getAttribute('data-tab');
+                document.getElementById(tabName + 'Tab').classList.add('active');
+            });
+        });
+
+        // Загрузка главы с аудио
+        document.getElementById('chapterSelect').addEventListener('change', function() {
+            const chapterId = this.value;
+            if (!chapterId) return;
+            
+            fetch(`/chapter/${chapterId}`)
+                .then(response => response.json())
+                .then(chapter => {
+                    // Обновляем текст главы
+                    document.getElementById('textTab').innerHTML = `<h3>${chapter.title}</h3><p>${chapter.content}</p>`;
+                    
+                    // Обновляем аудио озвучки если есть файл
+                    const voicePlayer = document.getElementById('voicePlayer');
+                    if (chapter.audio) {
+                        voicePlayer.innerHTML = `<source src="/static/audio/${chapter.audio}" type="audio/mpeg">`;
+                        voicePlayer.load();
+                    }
+                });
+        });
+
+        // Модальное окно чата
+        function openChatModal() {
+            document.getElementById('chatModal').style.display = 'block';
+        }
+        
+        function closeChatModal() {
+            document.getElementById('chatModal').style.display = 'none';
+        }
+
+        // Закрытие модального окна по клику вне его
+        window.addEventListener('click', function(event) {
+            if (event.target === document.getElementById('chatModal')) {
+                closeChatModal();
+            }
+        });
+    </script>
+</body>
+</html>
